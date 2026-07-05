@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>AutoHome · IoT</title>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    /* ----- RESET & BASE ----- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(145deg, #f0f4fa 0%, #d9e2ef 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem;
+    }
+
+    .dashboard {
+      max-width: 900px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 3.5rem;
+      padding: 2.2rem 2rem;
+      box-shadow: 0 30px 50px rgba(0, 20, 40, 0.25),
+                  inset 0 1px 4px rgba(255,255,255,0.6);
+      border: 1px solid rgba(255,255,255,0.4);
+      transition: all 0.2s ease;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2.5rem;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+    }
+
+    .header h1 {
+      font-size: 1.8rem;
+      font-weight: 600;
+      color: #1a2639;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .header h1 i {
+      color: #2a7de1;
+      font-size: 2rem;
+    }
+
+    .status-badge {
+      background: rgba(42, 125, 225, 0.12);
+      padding: 0.4rem 1.2rem;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #1a3a6b;
+      border: 1px solid rgba(42, 125, 225, 0.2);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-badge i {
+      color: #2a7de1;
+      font-size: 0.7rem;
+    }
+
+    .esp-status {
+      background: rgba(52, 168, 83, 0.15);
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #1a6b3a;
+      border: 1px solid rgba(52, 168, 83, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.3s ease;
+    }
+
+    .esp-status.offline {
+      background: rgba(217, 79, 79, 0.15);
+      color: #8b2f2f;
+      border-color: rgba(217, 79, 79, 0.3);
+      animation: pulse-warning 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse-warning {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    .esp-status .blink {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    .esp-status.online .blink {
+      background: #34a853;
+    }
+
+    .esp-status.offline .blink {
+      background: #d94f4f;
+    }
+
+    .alert-esp {
+      grid-column: 1 / -1;
+      background: rgba(217, 79, 79, 0.12);
+      border: 2px solid rgba(217, 79, 79, 0.3);
+      border-radius: 1.5rem;
+      padding: 0.8rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      color: #8b2f2f;
+      font-weight: 500;
+      font-size: 0.95rem;
+      backdrop-filter: blur(4px);
+      margin-bottom: -0.5rem;
+    }
+
+    .alert-esp i {
+      font-size: 1.5rem;
+      color: #d94f4f;
+    }
+
+    .alert-esp.hidden {
+      display: none;
+    }
+
+    .grid-controls {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.8rem;
+      margin-bottom: 2.2rem;
+    }
+
+    @media (max-width: 550px) {
+      .grid-controls {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.5);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border-radius: 2.2rem;
+      padding: 1.6rem 1.2rem 1.4rem;
+      box-shadow: 0 8px 18px rgba(0, 20, 30, 0.08);
+      border: 1px solid rgba(255,255,255,0.5);
+      transition: 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      background: rgba(255, 255, 255, 0.7);
+      border-color: rgba(255,255,255,0.8);
+    }
+
+    .card-icon {
+      font-size: 2.3rem;
+      color: #1f3a6b;
+      margin-bottom: 0.25rem;
+    }
+
+    .card-title {
+      font-weight: 600;
+      font-size: 1.1rem;
+      color: #1e2b41;
+      letter-spacing: -0.2px;
+      margin-bottom: 0.3rem;
+    }
+
+    .card-sub {
+      font-size: 0.8rem;
+      color: #4d5f7a;
+      margin-bottom: 1.2rem;
+      background: rgba(0,0,0,0.03);
+      padding: 0.1rem 0.8rem;
+      border-radius: 30px;
+      display: inline-block;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 0.2rem;
+    }
+
+    .btn {
+      background: rgba(220, 230, 245, 0.5);
+      border: 1px solid rgba(255,255,255,0.5);
+      backdrop-filter: blur(4px);
+      padding: 0.6rem 1.6rem;
+      border-radius: 60px;
+      font-weight: 500;
+      font-size: 0.95rem;
+      color: #1f2e4a;
+      cursor: pointer;
+      transition: 0.2s ease;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.02);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      letter-spacing: 0.3px;
+      flex: 1 1 auto;
+      justify-content: center;
+      min-width: 70px;
+    }
+
+    .btn i {
+      font-size: 0.9rem;
+      color: #2a4d7a;
+    }
+
+    .btn:hover {
+      background: rgba(200, 215, 240, 0.7);
+      border-color: rgba(42, 125, 225, 0.3);
+      transform: scale(1.02);
+      box-shadow: 0 8px 14px rgba(0, 40, 80, 0.08);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-on {
+      background: #2a7de1;
+      border-color: #1a5cb0;
+      color: white;
+      box-shadow: 0 8px 16px rgba(42, 125, 225, 0.25);
+    }
+    .btn-on i {
+      color: white;
+    }
+    .btn-on:hover {
+      background: #1f6bc9;
+      border-color: #124a8a;
+    }
+
+    .btn-off {
+      background: #d9e0eb;
+      border-color: #b8c4d6;
+      color: #2d3d5a;
+    }
+    .btn-off i {
+      color: #4a5f7a;
+    }
+    .btn-off:hover {
+      background: #cbd4e2;
+    }
+
+    .btn-porta-abrir {
+      background: #34a853;
+      border-color: #21833d;
+      color: white;
+    }
+    .btn-porta-abrir i {
+      color: white;
+    }
+    .btn-porta-fechar {
+      background: #d94f4f;
+      border-color: #b33a3a;
+      color: white;
+    }
+    .btn-porta-fechar i {
+      color: white;
+    }
+
+    .btn-varal-recolher {
+      background: #f59e0b;
+      border-color: #d97706;
+      color: white;
+    }
+    .btn-varal-recolher i {
+      color: white;
+    }
+    .btn-varal-estender {
+      background: #8b5cf6;
+      border-color: #7c3aed;
+      color: white;
+    }
+    .btn-varal-estender i {
+      color: white;
+    }
+
+    .widget-chuva {
+      grid-column: 1 / -1;
+      background: rgba(255, 255, 255, 0.5);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border-radius: 2.2rem;
+      padding: 1.2rem 1.8rem 1.6rem;
+      border: 1px solid rgba(255,255,255,0.6);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 0.2rem;
+      gap: 0.8rem 1.5rem;
+    }
+
+    .widget-chuva .info {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .widget-chuva .info i {
+      font-size: 2.2rem;
+      color: #2f5f9e;
+    }
+
+    .widget-chuva .dados {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .widget-chuva .label {
+      font-weight: 500;
+      color: #1f3552;
+      font-size: 1rem;
+      letter-spacing: -0.2px;
+    }
+
+    .widget-chuva .valor {
+      font-weight: 700;
+      font-size: 1.9rem;
+      color: #0a1a30;
+      line-height: 1.2;
+      background: rgba(0,0,0,0.02);
+      padding: 0 0.2rem;
+    }
+
+    .widget-chuva .unidade {
+      font-size: 0.9rem;
+      font-weight: 400;
+      color: #3d5779;
+      margin-left: 4px;
+    }
+
+    .widget-chuva .status-chuva {
+      background: rgba(30, 60, 120, 0.06);
+      padding: 0.5rem 1.5rem;
+      border-radius: 60px;
+      font-weight: 500;
+      border: 1px solid rgba(60, 120, 200, 0.15);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seco { color: #2a6b3b; }
+    .chuvoso { color: #1f5f9e; }
+    .aguardando { color: #6b7f9e; }
+
+    .footer-sensores {
+      margin-top: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1.2rem 2rem;
+      font-size: 0.85rem;
+      color: #2a4065;
+      background: rgba(255,255,255,0.2);
+      backdrop-filter: blur(2px);
+      padding: 0.8rem 1.2rem;
+      border-radius: 60px;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+
+    .footer-sensores span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .footer-sensores i {
+      color: #2a7de1;
+      width: 1.2rem;
+    }
+
+    .footer-sensores .sensor-value {
+      font-weight: 600;
+      color: #1a2639;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1a2639;
+      color: #f0f4fa;
+      padding: 0.5rem 1.8rem;
+      border-radius: 60px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+      z-index: 999;
+      border: 1px solid rgba(255,255,255,0.1);
+      max-width: 90%;
+      text-align: center;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+
+    .loading-indicator {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(42, 125, 225, 0.2);
+      border-top-color: #2a7de1;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .last-update {
+      font-size: 0.7rem;
+      color: #6b7f9e;
+      margin-top: 0.5rem;
+      text-align: center;
+    }
+
+    .sensor-offline {
+      opacity: 0.5;
+      filter: grayscale(0.3);
+    }
+
+    @media (max-width: 480px) {
+      .dashboard { padding: 1.5rem 1.2rem; }
+      .header h1 { font-size: 1.5rem; }
+      .widget-chuva .valor { font-size: 1.6rem; }
+      .btn { font-size: 0.85rem; padding: 0.5rem 1.2rem; }
+      .footer-sensores { gap: 0.8rem 1rem; font-size: 0.75rem; }
+      .alert-esp { font-size: 0.8rem; padding: 0.6rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="dashboard">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1><i class="fas fa-microchip"></i> AutoHome</h1>
+    <div style="display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap;">
+      <div class="esp-status online" id="espStatus">
+        <span class="blink"></span> ESP32 <span id="espStatusText"></span>
+      </div>
+      <div class="status-badge">
+        <i class="fas fa-circle" style="color: #34a853;"></i>
+        <span id="statusTexto">SISTEMA Online</span>
+        <span id="loadingIndicator" style="display:none;" class="loading-indicator"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERTA ESP32 OFFLINE -->
+  <div class="alert-esp hidden" id="alertEsp">
+    <i class="fas fa-exclamation-triangle"></i>
+    <span id="alertEspText">⚠️ ESP32 não está enviando dados. Verifique a conexão do dispositivo.</span>
+  </div>
+
+  <!-- GRADE DE CONTROLES -->
+  <div class="grid-controls">
+
+    <!-- LÂMPADA 1 (LDR) -->
+    <div class="card">
+      <div class="card-icon"><i class="fas fa-lightbulb"></i></div>
+      <div class="card-title">Lâmpada 1</div>
+      <div class="card-sub"><i class="fas fa-sun"></i> Controlada por LDR</div>
+      <div class="btn-group">
+        <button class="btn btn-on" id="lamp1On"><i class="fas fa-power-off"></i> ON</button>
+        <button class="btn btn-off" id="lamp1Off"><i class="fas fa-power-off"></i> OFF</button>
+      </div>
+      <div style="margin-top: 8px; font-size: 0.8rem; color: #3e5a7a;">
+        <span id="lamp1Status">💡 Desligada</span>
+      </div>
+    </div>
+
+    <!-- LÂMPADA 2 (PIR) -->
+    <div class="card">
+      <div class="card-icon"><i class="fas fa-lightbulb"></i></div>
+      <div class="card-title">Lâmpada 2</div>
+      <div class="card-sub"><i class="fas fa-person-walking"></i> Controlada por PIR</div>
+      <div class="btn-group">
+        <button class="btn btn-on" id="lamp2On"><i class="fas fa-power-off"></i> ON</button>
+        <button class="btn btn-off" id="lamp2Off"><i class="fas fa-power-off"></i> OFF</button>
+      </div>
+      <div style="margin-top: 8px; font-size: 0.8rem; color: #3e5a7a;">
+        <span id="lamp2Status">💡 Desligada</span>
+      </div>
+    </div>
+
+    <!-- PORTA (RFID) -->
+    <div class="card">
+      <div class="card-icon"><i class="fas fa-door-open"></i></div>
+      <div class="card-title">Porta</div>
+      <div class="card-sub"><i class="fas fa-id-card"></i> Controlada por RFID</div>
+      <div class="btn-group">
+        <button class="btn btn-porta-abrir" id="portaAbrir"><i class="fas fa-unlock"></i> Abrir</button>
+        <button class="btn btn-porta-fechar" id="portaFechar"><i class="fas fa-lock"></i> Fechar</button>
+      </div>
+      <div style="margin-top: 8px; font-size: 0.8rem; color: #3e5a7a;">
+        <span id="portaStatus">🚪 Fechada</span>
+      </div>
+    </div>
+
+    <!-- VARAL -->
+    <div class="card">
+      <div class="card-icon"><i class="fas fa-umbrella"></i></div>
+      <div class="card-title">Varal</div>
+      <div class="card-sub"><i class="fas fa-wind"></i> Controlado por Chuva</div>
+      <div class="btn-group">
+        <button class="btn btn-varal-recolher" id="varalRecolher"><i class="fas fa-arrow-up"></i> Recolher</button>
+        <button class="btn btn-varal-estender" id="varalEstender"><i class="fas fa-arrow-down"></i> Estender</button>
+      </div>
+      <div style="margin-top: 8px; font-size: 0.8rem; color: #3e5a7a;">
+        <span id="varalStatus">📤 Estendido</span>
+      </div>
+    </div>
+
+    <!-- WIDGET SENSOR DE CHUVA -->
+    <div class="widget-chuva" id="widgetChuva">
+      <div class="info">
+        <i class="fas fa-cloud-rain"></i>
+        <div class="dados">
+          <span class="label"><i class="fas fa-tint"></i> Sensor de Chuva</span>
+          <span class="valor" id="chuvaValor">-- <span class="unidade">mm</span></span>
+        </div>
+      </div>
+      <div class="status-chuva" id="chuvaStatus">
+        <i class="fas fa-clock"></i> <span id="chuvaTexto">Aguardando ESP32...</span>
+      </div>
+    </div>
+  </div> <!-- fim grid-controls -->
+
+  <!-- rodapé com sensores (vindos do ESP32) -->
+  <div class="footer-sensores" id="footerSensores">
+    <span><i class="fas fa-ruler"></i> LDR: <span class="sensor-value" id="ldrInfo">--</span></span>
+    <span><i class="fas fa-person-walking"></i> PIR: <span class="sensor-value" id="pirInfo">--</span></span>
+    <span><i class="fas fa-id-card"></i> RFID: <span class="sensor-value" id="rfidInfo">--</span></span>
+    <span><i class="fas fa-clock"></i> <span class="sensor-value" id="lastUpdate">--</span></span>
+  </div>
+
+  <div class="last-update">
+    <i class="fas fa-sync-alt"></i> Atualizando automaticamente a cada 3 segundos <br> By: Transfortech | Seth Lussueki
+  </div>
+  
+
+  <!-- toast de confirmação -->
+  <div id="toast" class="toast">✅ Comando enviado</div>
+</div>
+
+<script>
+  (function(){
+    "use strict";
+
+    // ----- CONFIGURAÇÃO DA API -----
+    const API_BASE = 'http://127.0.0.1:8000/iot';
+    const API_GET_URL = `${API_BASE}/receber`;
+    const API_POST_URL = `${API_BASE}/enviar`;
+
+    // ----- CONSTANTES -----
+    const TIMEOUT_ESP = 10000; // 10 segundos sem dados = ESP32 offline
+
+    // ----- ESTADO LOCAL -----
+    const estado = {
+      lamp1: false,
+      lamp2: false,
+      porta: false,
+      varal: false,
+      // Sensores
+      pir: false,
+      ldr: '--',
+      chuva: 'Aguardando...',
+      chuvaValor: '--',
+      // Controle
+      espOnline: false,
+      ultimoDadoSensor: null
+    };
+
+    // ----- DOM references -----
+    const elements = {
+      lamp1Status: document.getElementById('lamp1Status'),
+      lamp2Status: document.getElementById('lamp2Status'),
+      portaStatus: document.getElementById('portaStatus'),
+      varalStatus: document.getElementById('varalStatus'),
+      chuvaValor: document.getElementById('chuvaValor'),
+      chuvaTexto: document.getElementById('chuvaTexto'),
+      chuvaStatusDiv: document.getElementById('chuvaStatus'),
+      ldrInfo: document.getElementById('ldrInfo'),
+      pirInfo: document.getElementById('pirInfo'),
+      rfidInfo: document.getElementById('rfidInfo'),
+      lastUpdate: document.getElementById('lastUpdate'),
+      statusTexto: document.getElementById('statusTexto'),
+      espStatusText: document.getElementById('espStatusText'),
+      espStatus: document.getElementById('espStatus'),
+      alertEsp: document.getElementById('alertEsp'),
+      alertEspText: document.getElementById('alertEspText'),
+      widgetChuva: document.getElementById('widgetChuva'),
+      footerSensores: document.getElementById('footerSensores'),
+      toast: document.getElementById('toast'),
+      loadingIndicator: document.getElementById('loadingIndicator')
+    };
+
+    let toastTimeout = null;
+    let getInterval = null;
+    let espTimeout = null;
+
+    // ----- TOAST -----
+    function mostrarToast(msg, isError = false) {
+      elements.toast.textContent = msg;
+      elements.toast.classList.add('show');
+      elements.toast.style.background = isError ? '#b33a3a' : '#1a2639';
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        elements.toast.classList.remove('show');
+      }, 3000);
+    }
+
+    // ----- LOADING INDICATOR -----
+    function setLoading(show) {
+      elements.loadingIndicator.style.display = show ? 'inline-block' : 'none';
+    }
+
+    // ----- ATUALIZAR STATUS ESP32 -----
+    function atualizarStatusESP(online) {
+      estado.espOnline = online;
+      
+      if (online) {
+        elements.espStatus.className = 'esp-status online';
+        elements.espStatusText.textContent = 'Online';
+        elements.alertEsp.classList.add('hidden');
+        elements.widgetChuva.classList.remove('sensor-offline');
+        elements.footerSensores.classList.remove('sensor-offline');
+      } else {
+        elements.espStatus.className = 'esp-status offline';
+        elements.espStatusText.textContent = 'Offline';
+        elements.alertEsp.classList.remove('hidden');
+        elements.alertEspText.textContent = '⚠️ ESP32 não está enviando dados. Verifique a conexão do dispositivo.';
+        elements.widgetChuva.classList.add('sensor-offline');
+        elements.footerSensores.classList.add('sensor-offline');
+      }
+    }
+
+    // ----- FUNÇÃO PARA ENVIAR COMANDOS (POST) - APENAS ATUADORES -----
+    function enviarComando() {
+      const payload = {
+        atuadoresSchemas: {
+          lampada1: estado.lamp1,
+          lampada2: estado.lamp2,
+          porta: estado.porta,
+          varal: estado.varal
+        }
+      };
+
+      console.log('📤 Enviando comando (atuadores):', payload);
+      setLoading(true);
+
+      fetch(API_POST_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(async response => {
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`HTTP ${response.status} - ${errorText}`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        console.log('✅ POST resposta:', data);
+        mostrarToast('✅ Comando enviado com sucesso');
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error('❌ Erro ao enviar comando:', err);
+        mostrarToast('❌ Erro ao enviar comando', true);
+        setLoading(false);
+      });
+    }
+
+    // ----- FUNÇÃO PARA BUSCAR DADOS (GET) -----
+    function buscarDados() {
+      setLoading(true);
+      
+      fetch(API_GET_URL, {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' }
+      })
+      .then(async response => {
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`HTTP ${response.status} - ${errorText}`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        console.log('📥 Dados recebidos:', data);
+        processarDados(data);
+        elements.statusTexto.textContent = 'Online';
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error('❌ Erro ao buscar dados:', err);
+        elements.statusTexto.textContent = 'Offline';
+        mostrarToast('❌ Falha ao buscar dados', true);
+        setLoading(false);
+      });
+    }
+
+    // ----- PROCESSAR DADOS DA API -----
+    function processarDados(data) {
+      let temDadosSensor = false;
+      
+      // 1. Processar sensores (vindos do ESP32)
+      if (data.respostaSensores && Array.isArray(data.respostaSensores) && data.respostaSensores.length > 0) {
+        const ultimoSensor = data.respostaSensores[data.respostaSensores.length - 1];
+        if (ultimoSensor) {
+          estado.pir = ultimoSensor.pir || false;
+          estado.ldr = ultimoSensor.ldr || '--';
+          estado.chuva = ultimoSensor.chuva || 'Aguardando...';
+          
+          if (ultimoSensor.valorChuva !== undefined && ultimoSensor.valorChuva !== null) {
+            estado.chuvaValor = String(ultimoSensor.valorChuva);
+          } else {
+            estado.chuvaValor = '--';
+          }
+          
+          temDadosSensor = true;
+          estado.ultimoDadoSensor = new Date();
+          console.log(`📊 Dados do ESP32 (ID: ${ultimoSensor.id})`);
+        }
+      }
+
+      // 2. Processar atuadores (vindos do frontend/ESP32)
+      if (data.respostaAtuadores && Array.isArray(data.respostaAtuadores) && data.respostaAtuadores.length > 0) {
+        const ultimoAtuador = data.respostaAtuadores[data.respostaAtuadores.length - 1];
+        if (ultimoAtuador) {
+          estado.lamp1 = ultimoAtuador.lampada1 !== undefined ? ultimoAtuador.lampada1 : estado.lamp1;
+          estado.lamp2 = ultimoAtuador.lampada2 !== undefined ? ultimoAtuador.lampada2 : estado.lamp2;
+          estado.porta = ultimoAtuador.porta !== undefined ? ultimoAtuador.porta : estado.porta;
+          estado.varal = ultimoAtuador.varal !== undefined ? ultimoAtuador.varal : estado.varal;
+          console.log(`🔧 Dados dos atuadores (ID: ${ultimoAtuador.id})`);
+        }
+      }
+
+      // 3. Verificar se o ESP32 está online
+      verificarESP32(temDadosSensor);
+
+      // 4. Atualizar a interface
+      atualizarUI();
+    }
+
+    // ----- VERIFICAR SE ESP32 ESTÁ ONLINE -----
+    function verificarESP32(temDadosSensor) {
+      // Reseta o timeout
+      clearTimeout(espTimeout);
+      
+      if (temDadosSensor) {
+        // Tem dados do ESP32, está online
+        atualizarStatusESP(true);
+        // Configura timeout para verificar se continua recebendo dados
+        espTimeout = setTimeout(() => {
+          // Se passou o timeout sem novos dados, considera offline
+          if (estado.espOnline) {
+            console.warn('⚠️ Timeout: ESP32 sem enviar dados');
+            atualizarStatusESP(false);
+          }
+        }, TIMEOUT_ESP);
+      } else {
+        // Não tem dados do ESP32
+        if (estado.espOnline) {
+          // Se estava online e agora não tem dados, pode ser que parou de enviar
+          console.warn('⚠️ ESP32 parou de enviar dados');
+          atualizarStatusESP(false);
+        } else {
+          // Já estava offline, mantém
+          atualizarStatusESP(false);
+        }
+      }
+    }
+
+    // ----- ATUALIZAR UI -----
+    function atualizarUI() {
+      // Atuadores
+      elements.lamp1Status.innerHTML = estado.lamp1 ? '💡 Acesa' : '💡 Desligada';
+      elements.lamp2Status.innerHTML = estado.lamp2 ? '💡 Acesa' : '💡 Desligada';
+      elements.portaStatus.innerHTML = estado.porta ? '🚪 Aberta' : '🚪 Fechada';
+      elements.varalStatus.innerHTML = estado.varal ? '📥 Recolhido' : '📤 Estendido';
+
+      // Sensor de chuva
+      const chuvaLower = estado.chuva.toLowerCase();
+      const isChovendo = chuvaLower.includes('chuva') || 
+                        chuvaLower.includes('molhado') || 
+                        chuvaLower.includes('true') || 
+                        chuvaLower === '1' ||
+                        chuvaLower === 'com chuva';
+
+      // Mostra o valor da chuva
+      if (estado.espOnline) {
+        elements.chuvaValor.innerHTML = `${estado.chuvaValor} <span class="unidade">mm</span>`;
+      } else {
+        elements.chuvaValor.innerHTML = `-- <span class="unidade">mm</span>`;
+      }
+      
+      if (isChovendo && estado.espOnline) {
+        elements.chuvaTexto.innerText = 'Chovendo ☔';
+        elements.chuvaStatusDiv.className = 'status-chuva chuvoso';
+        elements.chuvaStatusDiv.innerHTML = `<i class="fas fa-cloud-rain"></i> <span id="chuvaTexto">Chovendo ☔</span>`;
+      } else if (!estado.espOnline || estado.chuva === 'Aguardando...') {
+        elements.chuvaTexto.innerText = '⏳ Aguardando ESP32...';
+        elements.chuvaStatusDiv.className = 'status-chuva aguardando';
+        elements.chuvaStatusDiv.innerHTML = `<i class="fas fa-clock"></i> <span id="chuvaTexto">Aguardando ESP32...</span>`;
+      } else {
+        elements.chuvaTexto.innerText = 'Seco ☀️';
+        elements.chuvaStatusDiv.className = 'status-chuva seco';
+        elements.chuvaStatusDiv.innerHTML = `<i class="fas fa-sun"></i> <span id="chuvaTexto">Seco ☀️</span>`;
+      }
+
+      // Sensores extras (do ESP32)
+      if (estado.espOnline) {
+        elements.ldrInfo.innerText = estado.ldr !== '--' ? `🌤️ ${estado.ldr}` : '--';
+        elements.pirInfo.innerText = estado.pir ? '🚶 Movimento detectado' : '✅ Inativo';
+        elements.rfidInfo.innerText = estado.porta ? '🔓 Autorizado' : '🔒 Bloqueado';
+      } else {
+        elements.ldrInfo.innerText = '⏳ Aguardando...';
+        elements.pirInfo.innerText = '⏳ Aguardando...';
+        elements.rfidInfo.innerText = '⏳ Aguardando...';
+      }
+      
+      // Timestamp da última atualização
+      if (estado.ultimoDadoSensor) {
+        const timeStr = estado.ultimoDadoSensor.toLocaleTimeString('pt-BR');
+        elements.lastUpdate.textContent = timeStr;
+      } else {
+        elements.lastUpdate.textContent = '--';
+      }
+    }
+
+    // ----- COMANDOS (APENAS ATUADORES) -----
+    function ligarLamp1() { estado.lamp1 = true; atualizarUI(); enviarComando(); }
+    function desligarLamp1() { estado.lamp1 = false; atualizarUI(); enviarComando(); }
+    function ligarLamp2() { estado.lamp2 = true; atualizarUI(); enviarComando(); }
+    function desligarLamp2() { estado.lamp2 = false; atualizarUI(); enviarComando(); }
+    function abrirPorta() { estado.porta = true; atualizarUI(); enviarComando(); }
+    function fecharPorta() { estado.porta = false; atualizarUI(); enviarComando(); }
+    function recolherVaral() { estado.varal = true; atualizarUI(); enviarComando(); }
+    function estenderVaral() { estado.varal = false; atualizarUI(); enviarComando(); }
+
+    // ----- EVENTOS -----
+    document.getElementById('lamp1On').addEventListener('click', ligarLamp1);
+    document.getElementById('lamp1Off').addEventListener('click', desligarLamp1);
+    document.getElementById('lamp2On').addEventListener('click', ligarLamp2);
+    document.getElementById('lamp2Off').addEventListener('click', desligarLamp2);
+    document.getElementById('portaAbrir').addEventListener('click', abrirPorta);
+    document.getElementById('portaFechar').addEventListener('click', fecharPorta);
+    document.getElementById('varalRecolher').addEventListener('click', recolherVaral);
+    document.getElementById('varalEstender').addEventListener('click', estenderVaral);
+
+    // ----- INICIALIZAÇÃO -----
+    console.log('🏠 AutoHome · Frontend atualizado para ESP32');
+    console.log('📌 Sensores agora são enviados pelo ESP32');
+    console.log('📌 Frontend controla apenas atuadores');
+    console.log('📌 Timeout ESP32: 10 segundos sem dados = offline');
+    console.log(`   GET:  ${API_GET_URL}`);
+    console.log(`   POST: ${API_POST_URL}`);
+    
+    // Estado inicial: ESP32 offline até receber dados
+    atualizarStatusESP(false);
+    
+    // Busca dados iniciais
+    buscarDados();
+
+    // Busca a cada 3 segundos
+    getInterval = setInterval(buscarDados, 3000);
+
+    console.log('✅ Sistema pronto! Aguardando dados do ESP32...');
+  })();
+</script>
+</body>
+</html>
